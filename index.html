@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F&F Comms AX Strategy</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{--bg:#111015;--s:#1a1820;--s2:#221f2a;--bd:rgba(255,255,255,0.06);--bdh:rgba(255,255,255,0.12);--neon:#C9B458;--nd:rgba(201,180,88,0.08);--nb:rgba(201,180,88,0.2);--green:#3EB890;--grd:rgba(45,212,160,0.1);--grb:rgba(45,212,160,0.2);--blue:#7B93D4;--bld:rgba(108,142,239,0.1);--blb:rgba(108,142,239,0.2);--amber:#D4994A;--purple:#9484C4;--red:#D46B6B;--t:#F0EEF6;--ts:#a09bb2;--td:#6e6a80}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Pretendard',-apple-system,sans-serif;background:var(--bg);color:var(--t);min-height:100vh;font-size:16px}
+.page{max-width:1600px;margin:0 auto;padding:48px 52px 100px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.mc{background:var(--s);border-radius:16px;padding:20px 18px;border:1px solid var(--bd);position:relative;overflow:hidden}
+.mc-bar{position:absolute;top:0;left:0;right:0;height:3px;opacity:.6}
+.mc-label{font-size:13px;color:var(--td);font-weight:500;margin-bottom:6px}
+.mc-val{font-size:42px;font-weight:800;letter-spacing:-2px;line-height:1}
+.mc-sub{font-size:12px;color:var(--td);margin-top:8px}
+.mc-prog{height:4px;border-radius:2px;background:rgba(255,255,255,0.04);margin-top:12px;overflow:hidden}
+.mc-prog-fill{height:100%;border-radius:2px;opacity:.6;transition:width .8s}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:36px}
+.card{background:var(--s);border-radius:20px;padding:18px;border:1px solid var(--bd)}
+.card-title{font-size:14px;font-weight:600;color:var(--ts);margin-bottom:10px}
+.sec-title{font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.sec-bar{width:4px;height:22px;border-radius:2px}
+.team-lead{background:linear-gradient(135deg,var(--s) 0%,var(--s2) 100%);border-radius:22px;padding:36px 40px;border:1px solid var(--bd);display:flex;align-items:center;gap:28px;margin-bottom:16px;position:relative;overflow:hidden}
+.team-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tm-card{background:var(--s);border-radius:20px;padding:26px 22px;border:1px solid var(--bd);position:relative;overflow:hidden}
+.tm-stripe{position:absolute;top:0;left:0;right:0;height:3px}
+.avatar{border-radius:50%;object-fit:cover;border:2px solid rgba(212,245,66,0.3);flex-shrink:0}
+.av-fallback{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#111;flex-shrink:0;background:linear-gradient(135deg,#C9B458,#E8B931)}
+.pill{font-size:13px;color:var(--ts);padding:7px 18px;border-radius:24px;background:var(--nd);border:1px solid var(--nb)}
+.duty{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.duty-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.duty-text{font-size:14px;color:var(--ts)}
+.vision-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:16px}
+.v-card{background:var(--s);border-radius:20px;padding:26px 20px;border:1px solid var(--bd);position:relative;overflow:hidden}
+.v-stripe{position:absolute;top:0;left:0;right:0;height:3px;opacity:.5}
+.v-icon{font-size:28px;margin-bottom:12px}
+.v-title{font-size:16px;font-weight:600;margin-bottom:14px}
+.v-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.v-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:7px;opacity:.7}
+.v-text{font-size:13px;color:var(--ts);line-height:1.5}
+.comp-bar{background:var(--s);border-radius:18px;padding:22px 20px;border:1px solid var(--bd)}
+.comp-bar-inner{display:flex;height:52px;border-radius:10px;overflow:hidden;gap:2px}
+.comp-seg{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;opacity:.85}
+.comp-legend{display:flex;gap:18px;margin-top:14px}
+.comp-legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--td)}
+.comp-legend-dot{width:8px;height:8px;border-radius:2px;opacity:.85}
+.phase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.ph-col{background:var(--s);border-radius:20px;border:2px solid var(--bd);overflow:hidden;transition:border-color .2s}
+.ph-col.drag-over{border-color:currentColor}
+.ph-hdr{padding:20px 22px;border-bottom:1px solid var(--bd)}
+.ph-body{padding:14px}
+.task-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;margin-bottom:4px;border:1px solid transparent}
+.task-card.editing{background:rgba(255,255,255,0.02);border:1px solid var(--bd);cursor:grab}
+.task-card.dragging{opacity:.4}
+.task-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.task-title{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task-who{font-size:12px;color:var(--td);margin-top:2px}
+.add-btn{width:100%;padding:12px;border-radius:10px;border:1px dashed;background:transparent;font-size:13px;font-weight:500;cursor:pointer;margin-top:6px;opacity:.6;transition:opacity .2s}
+.add-btn:hover{opacity:1}
+.del-btn{width:28px;height:28px;border-radius:8px;border:none;background:rgba(248,113,113,0.15);color:var(--red);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.edit-input{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--t);padding:5px 8px;font-size:14px;width:100%;outline:none;font-family:inherit}
+.edit-select{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:var(--t);padding:5px 8px;font-size:13px;outline:none;font-family:inherit;cursor:pointer;appearance:none;-webkit-appearance:none}
+.edit-btn{padding:10px 24px;border-radius:24px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--nb);transition:all .2s;font-family:inherit}
+.edit-btn.on{background:var(--neon);color:#111}
+.edit-btn.off{background:transparent;color:var(--neon)}
+.footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--bd);display:flex;justify-content:space-between;font-size:13px;color:var(--td)}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:var(--neon);color:#111;padding:14px 32px;border-radius:12px;font-size:15px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:100}
+.toast.show{opacity:1}
+.tabs{display:flex;gap:0;margin-bottom:36px;border-bottom:2px solid var(--bd)}
+.tab{padding:14px 36px;font-size:16px;font-weight:600;color:var(--td);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab:hover{color:var(--ts)}
+.tab.active{color:var(--neon);border-bottom-color:var(--neon)}
+</style>
+</head>
+<body>
+<div class="page" id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbwINf2zLvaaC81LwsnDqyMs07dpg-l0bk1t3KQldVzHjVX-oKK6uEC5MBM3m3LwKkm7hg/exec';
+const SKEY='fnf_ax_v2';
+const PHOTOS={
+  "염지연":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD0JVqQLSKKz/El29j4fvJ4jtkEe1SOxJAz+tAGfqnjHTNPuWt1WS5dDhzHjap9Mnqam0XxTYavcfZlV4Jz91JMHd9CO/tXmESrJIEO4nPRVyTXXRaE0dhp88Eb/a1OcD5TjORQ2kOMWz0DbTWSnRMXiRj1ZQTTiKCSIVznj2by/D3l5/10yL+Ayf6V0grF8XaVNq2jGK2G6eJxIi5xu4wR+tAzl/BsVvJFNFICsofLMpwSvYZHausj8neu5VYq2Iy3J59K4/w7pOs22oyyraOgC/Mso27vp712FpbllZRH9mlIIyedufQetYyXvHRCS5TS06b7RZrKBgMWx9NxFWajt4Ut4I4YhhI1CqPYVJWxzshBpcnovX+VNBpls3mL5h4LdPpQBMse0ZB57+9DhSBvAz2NPDUpANACYwBS00DCgelGaAP/2Q==",
+  "류영민":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDrKQ041ma/enT9InnQ4kxtQ+jHjP8AWpGQ6j4i03T5Gjlm3yrwUjGSD7noKNN8Q6fqMgiikZJW6RyDBb6Hoa4XRLK41fUUto3BAO5pCM7R3PvXUap4T0+G0L208kVxGMpIZP4u2R0pOSRSg2dP1pjVQ8O37alo8NxJ/reUk/3hwa0GpkkxrlfiA5TRYsZwZuf++TXV1Q1rTItW06S1lO0nlHx91h0NAGR4QsLa2gn8pw0Vzh45BgsFx0PuDWrPb2MVukTtPJ8+Q2Dz+IGKyPCeharpq3s1wgEe/iNTncccsParz31ldzxwNEUldsKzdM/41i072OiLVrh4ehSFL5YUKRG7cpkcYwOn45rUanqoRFReijAprVsjB6smqzb2ZkAeThew9ahiXdKi+prVz8vSmhDUAQYUAAdhWDrWkWk93DcxERyJIJJAOhAPX61vZGcZ5prxox+ZQec0NXBOxmOoZTJHnYeRkYOKgatS6TMRx26VltQwP//Z",
+  "조혜진":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDuRTtwFR5qpqN39ksprgKX8qNn2jvgZxXXY5SLV/Eum6O6xXUjPMwyIoxkgep7CnaP4m0vV5fJtpWSfGRHKu0n6djXA2WhX+q3QvLoM4lfMzkdzyQPYdM0zVbJtCvILmBGjeJw5wc4KtkfmK5fa3Z1+wtG560KdUcUiyxJIv3XUMPoeaeK1MCkelZmrSOljN5UTSuyFVQdyePyrSNclrnjCwsZJYLZGuZ48g4OEB9M9/wrVtJERTbNHR45bKx+xSyhSApDkZHI6HFXNTtF1O3SwlAcOOWK8AevNW7CNGhiuIxlZY1bOOuRmqPizVDo+jSXUTBbl8Rwnr8x7/gMmvNS949KUnym5CixRJEn3UUKPoKkFeaeG/GmqS6xb22oSJPBO4jPyBSpPAII969KrtTucDTW5kzSnBUHBPArxWUMkrK33gxB+ua9imPNeW+I7f7Nrt4gGAZN6/Ruf606o6RqaV411fToooCYri3iTYsbpjAA4+Yc1janqd7qk7T31w8r9gT8q+wHQVQD5roPCWiLrWoYuhIton3mXjc3ZQf51z6LU3V3oQ+F4TN4k05AP+W6sfw5/pXtGeK4nRfDkWneMfNtmZreOBnUMOUY/LjPfqTXa54ranqrmNXSVj//2Q==",
+  "양정재":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDuMUmKfis/WtRGm2RlC7pGO2MHpnGeakZdoxXl8mqa5qAe4vDNJbK5VdqhUB9O2f1qbSfE93p8g3kyQk8puyMfTsaLjselYoxUdrPHdW0dxCcxyqGU+1TUCFrm/GVtNdRWEUBwzzleegJHH8jXSVWv7cTwLnrG4kH4f/WJpPYcdzIjtbX+xxpcqMEKbckDBPqK5yXwzY7WWGSUSbeGLqQT6kda6xmjSXzhbqSuCzIPmPpUEbo0W9UVTnADJhsVz3aOpxT3JvCaPH4cs1kBDbW6+m41sVXsIfIsoosYwOnpk5qxXStjke4UjMqqSxAUDknpWVdaxtO23TP+03+FZ81xPOP30rN7dh+FS5IpRZble2d2WRQ8Z5jbHaqkk9taqzhP3S/M+BgsKvW+nyyaXCy4bK5GTjuaytasJ49Ok34XJAwDnPNYuMr7HQprltc6mGeK4iWWB1eNuhWn1wOnfaLZ98UrofY10NtrMyYFygcf3l4P+FbKaOdwP//Z",
+  "표지수":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAwADADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD0OqmpahBpto1xOeBwqjqx9Kt15z4/1RhrUdpgmOGMEjsWPNZM2irsr6p4z1VrvbbzCFCeFRRgfiRk1paB4ynMywaqyvGx2+cBgoffHUVS0DTYtSdLi6iZCuCCVwD9PaodfsorSOSW1jJXI34XpnvUc5t7PS56YDS1i+GLtrzQbSZjltmw/VTj+lbIq0zFqw81wd/Pax+Mb6DUVRopmiMZZcgOuMD8c13leWePpAPEMpjOG/djI7HAP9BRJXHB2dz0WO0tkl+0pAvm4wWC81n6pb2A0+4vrmBdyRtksMZAzT7GUXmkW0l6GzJEr71yOSPauV8a35isYdMsg/lXEh82RiSWAxwM1C10Nntc3PAjFvDFuW6l3J/76rpRXNeCnjXQo4g67w7ZXPI5rpRVGD3INSu/sOnXF3sL+UhYKO5rzS10DU/Eeqi4uEkitC5LzuMbvXb6/wAq9UCCRSrAFTwQR1qUjjHGP5VVriUrFWK3SOBIohhEUKo9AKxvEmgJqlliMYuIgWjx3b0/GuhPtkmkIY+i/qaXIV7Q8l0bVrjTb5nVtuDiaFx97HX8a9OtbyO8tIriMEK+OD2rgPG+mCz1v7XEDtuRvb/eHB/pXR+EPMGgJ5gba0p2ZPQe3tnNC00HLVXP/9k="
+};
+const MEMBERS=["염지연","류영민","조혜진","양정재","표지수"];
+const ST={done:{l:"완료",c:"#3EB890"},prog:{l:"진행 중",c:"#7B93D4"},plan:{l:"개발 예정",c:"#C9B458"}};
+const PH=[
+  {id:"P1",label:"Phase 1 · 기반 구축",sub:"3월",c:"#3EB890",bg:"rgba(45,212,160,0.1)",st:"done"},
+  {id:"P2",label:"Phase 2 · 통합·고도화",sub:"4~5월",c:"#7B93D4",bg:"rgba(108,142,239,0.1)",st:"prog"},
+  {id:"P3",label:"Phase 3 · 확장 · 자동화",sub:"6월~",c:"#C9B458",bg:"rgba(201,180,88,0.08)",st:"plan"}
+];
+
+let tasks=[
+  {t:"AI Spotlight Creator",w:"조혜진",s:"done",p:"P1",cat:"콘텐츠 제작"},{t:"Press Release Generator",w:"조혜진",s:"done",p:"P1",cat:"기업 PR/MPR"},{t:"Company Profile Intro",w:"조혜진 & 류영민",s:"done",p:"P1",cat:"기업 PR/MPR"},{t:"F&F Industry Radar",w:"양정재",s:"done",p:"P1",cat:"이슈 관리"},{t:"Media List Alert",w:"류영민",s:"done",p:"P1",cat:"이슈 관리"},
+  {t:"Internal Contents Builder",w:"조혜진, 표지수",s:"prog",p:"P2",cat:"콘텐츠 제작"},{t:"썸네일 제작기",w:"조혜진, 표지수",s:"prog",p:"P2",cat:"콘텐츠 제작"},{t:"F&F Daily Newsletter",w:"조혜진",s:"prog",p:"P2",cat:"콘텐츠 제작"},{t:"Industry Radar (Global)",w:"조혜진, 양정재",s:"prog",p:"P2",cat:"이슈 관리"},{t:"Industry Radar (이슈)",w:"양정재, 표지수",s:"prog",p:"P2",cat:"이슈 관리"},{t:"Media Risk Assessment",w:"류영민",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Media Meeting Dashboard",w:"염지연",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Media Sponsorship ROI",w:"표지수",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"PR Dashboard Upgrade",w:"조혜진",s:"prog",p:"P2",cat:"KPI/대시보드"},{t:"Sponsorship 분석",w:"표지수",s:"prog",p:"P2",cat:"KPI/대시보드"},{t:"AX Roadmap Dashboard",w:"염지연",s:"prog",p:"P2",cat:"KPI/대시보드"},{t:"Agent Harness Engine",w:"염지연",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"PR Intelligence Advisor",w:"염지연",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Briefing Generator",w:"염지연, 조혜진",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Relationship Scorer",w:"류영민",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Competitive PR Radar",w:"양정재",s:"prog",p:"P2",cat:"이슈 관리"},{t:"Policy Engine",w:"염지연",s:"prog",p:"P2",cat:"이슈 관리"},{t:"Shared Memory Layer",w:"염지연",s:"prog",p:"P2",cat:"기업 PR/MPR"},{t:"Swarm Coordination",w:"염지연",s:"prog",p:"P2",cat:"기업 PR/MPR"},
+  {t:"LinkedIn Contents Gen",w:"조혜진",s:"plan",p:"P3",cat:"콘텐츠 제작"},{t:"Industry Radar (이미지)",w:"양정재",s:"plan",p:"P3",cat:"이슈 관리"},{t:"MPR Coverage Analysis",w:"조혜진",s:"plan",p:"P3",cat:"기업 PR/MPR"},{t:"기자/매체 프로파일러",w:"표지수, 양정재",s:"plan",p:"P3",cat:"기업 PR/MPR"},{t:"KPI 분석 봇",w:"염지연",s:"plan",p:"P3",cat:"KPI/대시보드"},{t:"ESG AX Transformation",w:"양정재",s:"plan",p:"P3",cat:"ESG"}
+];
+
+const CATS=[
+  {key:"콘텐츠 제작",icon:"✍️",sub:"콘텐츠, 뉴스레터, 링크드인"},
+  {key:"이슈 관리",icon:"📡",sub:"미디어 모니터링, 이슈 관리"},
+  {key:"기업 PR/MPR",icon:"📰",sub:"보도자료, 회사소개자료"},
+  {key:"KPI/대시보드",icon:"📈",sub:"PR 성과 측정 · 대시보드"},
+  {key:"ESG",icon:"🌱",sub:"보고서 · 중대성평가 · 공시"},
+  {key:"기타",icon:"⚙️",sub:"지식그래프 · 워크플로우"}
+];
+const ST_ICON={done:"✅",prog:"🔵",plan:"🟡"};
+
+let editMode=false;
+let dragIdx=null;
+let charts={};
+let activeTab='overview';
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000)}
+function avatar(name,size){const s=PHOTOS[name];return s?'<img src="'+s+'" class="avatar" style="width:'+size+'px;height:'+size+'px">':'<div class="av-fallback" style="width:'+size+'px;height:'+size+'px;font-size:'+(size*.38)+'px">'+(name||'?')[0]+'</div>'}
+
+function render(){
+  const done=tasks.filter(t=>t.s==='done').length;
+  const prog=tasks.filter(t=>t.s==='prog').length;
+  const plan=tasks.filter(t=>t.s==='plan').length;
+  const total=tasks.length;
+  const app=document.getElementById('app');
+
+  let h='';
+
+  // Header
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:40px">';
+  h+='<div style="display:flex;align-items:center;gap:16px"><div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#C9B458,#E8B931);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#111">AX</div><div><h1 style="font-size:30px;font-weight:700;letter-spacing:-.3px">Comms <span style="color:#C9B458">AX</span> Strategy</h1><p style="font-size:13px;color:var(--td)">F&F 커뮤니케이션팀 AI 전환 전략 · 2026</p></div></div>';
+  h+='<div style="display:flex;align-items:center;gap:12px"><span style="font-size:12px;color:var(--td)">2026. 04. 10</span>';
+  h+='<div style="display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:var(--nd);border:1px solid var(--nb)"><span style="width:6px;height:6px;border-radius:50%;background:var(--neon);animation:pulse 2s infinite"></span><span style="font-size:11px;color:var(--neon);font-weight:500">Live</span></div>';
+  h+='<button class="edit-btn '+(editMode?'on':'off')+'" onclick="toggleEdit()">'+(editMode?'✓ 편집 완료':'✏️ 편집')+'</button></div></div>';
+
+  // Tabs
+  h+='<div class="tabs">';
+  h+='<div class="tab'+(activeTab==='overview'?' active':'')+'" onclick="switchTab(\'overview\')">Overview</div>';
+  h+='<div class="tab'+(activeTab==='tasks'?' active':'')+'" onclick="switchTab(\'tasks\')">AX 과제 현황</div>';
+  h+='<div class="tab'+(activeTab==='vision'?' active':'')+'" onclick="switchTab(\'vision\')">PR AX 비전</div>';
+  h+='</div>';
+
+  const mets=[{l:'전체 과제',v:total,c:'var(--neon)',sub:'6개 업무 영역'},{l:'완료',v:done,c:'var(--green)',sub:'Phase 1 기반 구축'},{l:'진행 중',v:prog,c:'var(--blue)',sub:'Phase 2 통합·고도화'},{l:'개발 예정',v:plan,c:'var(--amber)',sub:'Phase 3 시스템 확장'}];
+
+  if(activeTab==='overview'){
+
+  // Metrics
+  h+='<div class="metrics">';
+  mets.forEach(m=>{h+='<div class="mc"><div class="mc-bar" style="background:'+m.c+'"></div><div class="mc-label">'+m.l+'</div><div class="mc-val" style="color:'+m.c+'">'+m.v+'</div><div class="mc-sub">'+m.sub+'</div><div class="mc-prog"><div class="mc-prog-fill" style="background:'+m.c+';width:'+(total?(m.v/total)*100:0)+'%"></div></div></div>'});
+  h+='</div>';
+
+  // Charts
+  h+='<div class="charts"><div class="card"><div class="card-title">업무 영역별 현황</div><div style="height:160px"><canvas id="barChart"></canvas></div></div>';
+  h+='<div class="card"><div class="card-title">Phase별 분포</div><div style="height:150px"><canvas id="pieChart"></canvas></div>';
+  h+='<div style="display:flex;justify-content:center;gap:14px;margin-top:8px">';
+  [{n:'완료',c:'#3EB890',v:done},{n:'진행 중',c:'#7B93D4',v:prog},{n:'개발 예정',c:'#C9B458',v:plan}].forEach(d=>{h+='<div style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ts)"><span style="width:8px;height:8px;border-radius:3px;background:'+d.c+'"></span>'+d.n+' '+d.v+'</div>'});
+  h+='</div></div></div>';
+
+  // Team R&R
+  h+='<div style="margin-bottom:28px"><div class="sec-title"><span class="sec-bar" style="background:var(--neon)"></span>팀 R&R</div>';
+  h+='<div class="team-lead"><div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#C9B458,#E8B931)"></div>'+avatar('염지연',60)+'<div style="flex:1"><div style="font-size:20px;font-weight:700">염지연 부장</div><div style="font-size:13px;color:var(--ts);margin-top:4px">AX 총괄 · 전략 · 경영진 커뮤니케이션</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><span class="pill">AX 시스템 전체 설계·개발·고도화 총괄</span><span class="pill">팀 AX Transformation Lead</span></div></div></div>';
+  const tmColors=['#3EB890','#7B93D4','#9484C4','#D4994A'];
+  const tmData=[{n:'류영민',ti:'차장',role:'미디어, 리스크, ESG, CSR',duties:['미디어 AX 전환','리스크 관리 AX 전환','ESG 및 CSR AX 전환']},{n:'조혜진',ti:'과장',role:'사내 PR, MPR, 링크드인',duties:['사내 PR/MPR AX 전환','링크드인·외부채널 AX','PR Hub Dashboard 고도화']},{n:'양정재',ti:'대리',role:'미디어, 리스크, ESG',duties:['미디어 AX 전환','리스크 관리 AX 전환','ESG AX 전환']},{n:'표지수',ti:'담당',role:'사내 PR, 미디어, ESG, CSR',duties:['사내 PR AX 전환','미디어 AX(스폰서십)','CSR AX 전환']}];
+  h+='<div class="team-grid">';
+  tmData.forEach((m,i)=>{h+='<div class="tm-card"><div class="tm-stripe" style="background:'+tmColors[i]+'"></div><div style="display:flex;align-items:center;gap:12px;margin-top:4px">'+avatar(m.n,42)+'<div><div style="font-size:14px;font-weight:600">'+m.n+' <span style="font-weight:400;color:var(--td);font-size:12px">'+m.ti+'</span></div><div style="font-size:11px;color:var(--td);margin-top:1px">'+m.role+'</div></div></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)">'+m.duties.map(d=>'<div class="duty"><span class="duty-dot" style="background:'+tmColors[i]+'"></span><span class="duty-text">'+d+'</span></div>').join('')+'</div></div>'});
+  h+='</div></div>';
+
+  } // end overview tab
+
+  if(activeTab==='vision'){
+
+  // AX Vision
+  h+='<div style="margin-bottom:28px"><div class="sec-title"><span class="sec-bar" style="background:var(--neon)"></span>F&F 커뮤니케이션팀 AX 비전</div>';
+  const vis=[{icon:'⚡',title:'실행 효율 혁신',c:'#C9B458',items:['수동 업무 30~40% → 5% 이하','미디어 대응 3시간 → 30분']},{icon:'📊',title:'데이터 기반 PR',c:'#7B93D4',items:['데이터 기반 의사결정 80%+','성과 측정 정확도 2배 향상']},{icon:'🧠',title:'전략 조직 전환',c:'#3EB890',items:['전략 업무 비중 10% → 30%+','단순 대응 → 선제 대응 체계']},{icon:'🚨',title:'리스크 대응 고도화',c:'#D4994A',items:['이슈 감지 실시간화','위기 대응 속도 2배 개선']},{icon:'🚀',title:'신규 영역 창출',c:'#9484C4',items:['신규 영역 PR 업무 (엔터)','AI 기반 선제적 이슈 예측']}];
+  h+='<div class="vision-grid">';
+  vis.forEach(v=>{h+='<div class="v-card"><div class="v-stripe" style="background:'+v.c+'"></div><div class="v-icon">'+v.icon+'</div><div class="v-title" style="color:'+v.c+'">'+v.title+'</div>'+v.items.map(it=>'<div class="v-item"><span class="v-dot" style="background:'+v.c+'"></span><span class="v-text">'+it+'</span></div>').join('')+'</div>'});
+  h+='</div></div>';
+
+  // Composition bar
+  h+='<div class="comp-bar"><div class="comp-bar-inner">';
+  [{l:'관계·소통',p:30,c:'#3EB890',tc:'#fff'},{l:'전략 기획',p:25,c:'#7B93D4',tc:'#fff'},{l:'콘텐츠 제작',p:15,c:'#D4994A',tc:'#fff'},{l:'수동',p:5,c:'#C47498',tc:'#fff'},{l:'★ 신규 영역',p:25,c:'#C9B458',tc:'#111'}].forEach(function(sg){h+='<div class="comp-seg" style="width:'+sg.p+'%;background:'+sg.c+';color:'+sg.tc+';font-size:'+(sg.p>=10?14:8)+'px">'+sg.l+'</div>'});
+  h+='</div><div style="margin-top:14px;text-align:center"><div style="font-size:15px;font-weight:600;color:var(--ts)">✻ AX 전환 후 업무 구성</div></div></div>';
+
+  // Webtoon
+  h+='<div style="margin-top:36px"><div class="sec-title"><span class="sec-bar" style="background:var(--neon)"></span>AX 전환 후 홍보팀의 하루</div>';
+  h+='<svg width="100%" viewBox="0 0 680 1520" style="border-radius:16px;max-width:700px;display:block;margin:0 auto">';
+  h+='<style>.wt-panel{fill:#1a1820;stroke:#2a2633;stroke-width:1.5;rx:12}.wt-title{font-family:sans-serif;font-size:11px;font-weight:500;fill:#6e6a80;letter-spacing:1px}.wt-speech{font-family:sans-serif;font-size:12px;font-weight:400;fill:#1a1820}.wt-bold{font-family:sans-serif;font-size:12px;font-weight:600;fill:#1a1820}.wt-tag{font-family:sans-serif;font-size:10px;font-weight:500;fill:#C9B458}.wt-narr{font-family:sans-serif;font-size:11px;font-weight:400;fill:#a09bb2;font-style:italic}.wt-cut{font-family:sans-serif;font-size:10px;font-weight:500;fill:#C9B458}.wt-bubble{fill:#f0eef6;stroke:#d0cde0;stroke-width:1;rx:10}.wt-emoji{font-size:28px;font-family:sans-serif}.wt-em-sm{font-size:20px;font-family:sans-serif}.wt-em-lg{font-size:36px;font-family:sans-serif}</style>';
+
+  // CUT 1
+  h+='<rect x="20" y="20" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="35" y="42" class="wt-cut">CUT 1</text><text x="80" y="42" class="wt-title">AM 7:50 · 출근길</text>';
+  h+='<circle cx="100" cy="130" r="40" fill="#C9B458" opacity="0.1"/><text x="100" y="138" class="wt-emoji" text-anchor="middle">🤖</text>';
+  h+='<text x="155" y="110" class="wt-narr">AI가 알아서 뉴스 수집 중...</text>';
+  h+='<rect x="60" y="170" width="120" height="75" rx="6" fill="#222" stroke="#3a3650" stroke-width="1"/><rect x="65" y="175" width="110" height="60" rx="3" fill="#1a2a1a"/>';
+  h+='<text x="120" y="200" text-anchor="middle" style="font-size:9px;fill:#3EB890;font-family:monospace">✓ 뉴스 52건 수집</text>';
+  h+='<text x="120" y="215" text-anchor="middle" style="font-size:9px;fill:#3EB890;font-family:monospace">✓ 레터 발송 완료</text>';
+  h+='<text x="120" y="230" text-anchor="middle" style="font-size:9px;fill:#C9B458;font-family:monospace">→ 팀 전원 수신</text>';
+  h+='<rect x="195" y="165" width="125" height="45" class="wt-bubble"/>';
+  h+='<text x="257" y="183" class="wt-speech" text-anchor="middle">출근하는 길에</text>';
+  h+='<text x="257" y="198" class="wt-bold" text-anchor="middle">스마트하게 업무 처리 📱</text>';
+  h+='<text x="35" y="320" class="wt-narr">출근길에 스마트폰으로 업무 현황 확인</text>';
+  h+='<text x="240" y="300" class="wt-em-sm">🚶‍♀️</text><text x="265" y="300" class="wt-em-sm">📱</text>';
+
+  // CUT 2
+  h+='<rect x="350" y="20" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="365" y="42" class="wt-cut">CUT 2</text><text x="410" y="42" class="wt-title">AM 9:30 · 전략 기획</text>';
+  h+='<rect x="365" y="55" width="280" height="25" rx="4" fill="#C9B458" opacity="0.08"/>';
+  h+='<text x="505" y="72" text-anchor="middle" class="wt-tag" style="font-size:12px">경영진 커뮤니케이션 전략 수립</text>';
+  h+='<ellipse cx="505" cy="200" rx="100" ry="40" fill="#222" stroke="#3a3650" stroke-width="1"/>';
+  h+='<text x="420" y="165" class="wt-em-sm">👩‍💼</text><text x="480" y="145" class="wt-em-sm">👨‍💼</text><text x="540" y="145" class="wt-em-sm">👩‍💼</text><text x="580" y="165" class="wt-em-sm">👨‍💼</text>';
+  h+='<rect x="385" y="240" width="230" height="55" class="wt-bubble"/>';
+  h+='<text x="500" y="260" class="wt-speech" text-anchor="middle">반복 업무는 AI한테 맡기고</text>';
+  h+='<text x="500" y="278" class="wt-bold" text-anchor="middle">우린 \'왜\'에 집중합시다 💡</text>';
+  h+='<text x="365" y="335" class="wt-narr">데이터 기반 전략 수립에 집중</text>';
+
+  // CUT 3
+  h+='<rect x="20" y="390" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="35" y="412" class="wt-cut">CUT 3</text><text x="80" y="412" class="wt-title">AM 11:00 · 리스크 대응</text>';
+  h+='<rect x="50" y="435" width="130" height="80" rx="6" fill="#222" stroke="#D46B6B" stroke-width="1.5"/><rect x="55" y="440" width="120" height="65" rx="3" fill="#2a1a1a"/>';
+  h+='<text x="115" y="462" text-anchor="middle" style="font-size:18px">🚨</text>';
+  h+='<text x="115" y="480" text-anchor="middle" style="font-size:9px;fill:#D46B6B;font-family:monospace">이슈 감지!</text>';
+  h+='<text x="115" y="495" text-anchor="middle" style="font-size:8px;fill:#D4994A;font-family:monospace">AI 1차 분석 완료</text>';
+  h+='<text x="230" y="480" class="wt-em-lg">🧐</text>';
+  h+='<rect x="60" y="530" width="250" height="55" class="wt-bubble"/>';
+  h+='<text x="185" y="550" class="wt-speech" text-anchor="middle">AI가 이슈 잡아서 분석까지 했네</text>';
+  h+='<text x="185" y="568" class="wt-bold" text-anchor="middle">난 판단만 하면 되겠다 ✅</text>';
+  h+='<text x="35" y="680" class="wt-narr">AI 감지 → 인간 판단 → 선제 대응</text>';
+  h+='<text x="35" y="700" class="wt-tag">리스크 대응 시간: 3시간 → 30분</text>';
+
+  // CUT 4
+  h+='<rect x="350" y="390" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="365" y="412" class="wt-cut">CUT 4</text><text x="410" y="412" class="wt-title">PM 1:00 · 콘텐츠 제작</text>';
+  h+='<rect x="380" y="445" width="80" height="100" rx="8" fill="#7B93D4" opacity="0.15" stroke="#7B93D4" stroke-width="0.5"/>';
+  h+='<text x="420" y="480" class="wt-emoji" text-anchor="middle">📝</text><text x="420" y="510" text-anchor="middle" style="font-size:9px;fill:#7B93D4">AI 초안</text>';
+  h+='<text x="480" y="495" style="font-size:20px;fill:#C9B458">→</text>';
+  h+='<rect x="510" y="445" width="80" height="100" rx="8" fill="#3EB890" opacity="0.15" stroke="#3EB890" stroke-width="0.5"/>';
+  h+='<text x="550" y="480" class="wt-emoji" text-anchor="middle">✨</text><text x="550" y="510" text-anchor="middle" style="font-size:9px;fill:#3EB890">감성 터치</text>';
+  h+='<rect x="380" y="560" width="250" height="55" class="wt-bubble"/>';
+  h+='<text x="505" y="578" class="wt-speech" text-anchor="middle">AI가 뼈대 잡아주니까</text>';
+  h+='<text x="505" y="596" class="wt-bold" text-anchor="middle">나는 스토리텔링에 올인! 🎨</text>';
+  h+='<text x="365" y="700" class="wt-narr">보도자료·사내보·링크드인 콘텐츠 기획</text>';
+
+  // CUT 5
+  h+='<rect x="20" y="760" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="35" y="782" class="wt-cut">CUT 5</text><text x="80" y="782" class="wt-title">PM 2:30 · 신규 영역 창출</text>';
+  h+='<rect x="50" y="810" width="200" height="110" rx="8" fill="#222" stroke="#3a3650" stroke-width="1"/>';
+  h+='<rect x="60" y="820" width="85" height="40" rx="4" fill="#9484C4" opacity="0.15"/><text x="102" y="835" text-anchor="middle" style="font-size:8px;fill:#9484C4">경쟁사 A</text><text x="102" y="850" text-anchor="middle" style="font-size:12px;fill:#9484C4">📊</text>';
+  h+='<rect x="155" y="820" width="85" height="40" rx="4" fill="#D4994A" opacity="0.15"/><text x="197" y="835" text-anchor="middle" style="font-size:8px;fill:#D4994A">경쟁사 B</text><text x="197" y="850" text-anchor="middle" style="font-size:12px;fill:#D4994A">📈</text>';
+  h+='<rect x="60" y="870" width="180" height="40" rx="4" fill="#3EB890" opacity="0.1"/><text x="150" y="892" text-anchor="middle" style="font-size:9px;fill:#3EB890">AI 패턴 분석 리포트 자동 생성</text>';
+  h+='<rect x="50" y="935" width="250" height="55" class="wt-bubble"/>';
+  h+='<text x="175" y="953" class="wt-speech" text-anchor="middle">경쟁사 PR 트렌드가 한눈에!</text>';
+  h+='<text x="175" y="971" class="wt-bold" text-anchor="middle">이제 선제적으로 움직이자 🎯</text>';
+  h+='<text x="35" y="1065" class="wt-narr">새로운 영역: 경쟁 PR 인텔리전스</text>';
+
+  // CUT 6
+  h+='<rect x="350" y="760" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="365" y="782" class="wt-cut">CUT 6</text><text x="410" y="782" class="wt-title">PM 3:30 · 관계·소통</text>';
+  h+='<text x="430" y="850" class="wt-em-lg">☕</text><text x="490" y="840" class="wt-em-sm">👩‍💼</text><text x="530" y="840" class="wt-em-sm">📰</text><text x="560" y="840" class="wt-em-sm">🎤</text>';
+  h+='<rect x="380" y="870" width="250" height="30" rx="6" fill="#C9B458" opacity="0.08"/><text x="505" y="890" text-anchor="middle" style="font-size:10px;fill:#C9B458">AI가 분석한 기자 관심사 브리핑 완료</text>';
+  h+='<rect x="380" y="920" width="250" height="55" class="wt-bubble"/>';
+  h+='<text x="505" y="938" class="wt-speech" text-anchor="middle">데이터로 기자님 관심사 파악하니</text>';
+  h+='<text x="505" y="956" class="wt-bold" text-anchor="middle">미팅이 훨씬 깊어졌어요 🤝</text>';
+  h+='<text x="365" y="1065" class="wt-narr">관계·소통에 집중하는 진짜 PR</text>';
+
+  // CUT 7
+  h+='<rect x="20" y="1130" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="35" y="1152" class="wt-cut">CUT 7</text><text x="80" y="1152" class="wt-title">저녁~밤 시간 · 퇴근 후</text>';
+  h+='<circle cx="175" cy="1270" r="70" fill="#C9B458" opacity="0.04"/>';
+  h+='<text x="100" y="1220" class="wt-em-sm">🌙</text><text x="240" y="1220" class="wt-em-sm">🏠</text>';
+  h+='<text x="130" y="1260" class="wt-em-sm">🛋️</text><text x="170" y="1250" class="wt-em-sm">👩‍💼</text><text x="210" y="1260" class="wt-em-sm">📱</text>';
+  h+='<rect x="45" y="1295" width="260" height="70" class="wt-bubble"/>';
+  h+='<text x="175" y="1315" class="wt-speech" text-anchor="middle">출퇴근 이동 중에도</text>';
+  h+='<text x="175" y="1333" class="wt-speech" text-anchor="middle">AI가 자동으로 업무를 처리해주니</text>';
+  h+='<text x="175" y="1351" class="wt-bold" text-anchor="middle">고도화된 전략 수립에 집중! 🧠</text>';
+  h+='<text x="35" y="1430" class="wt-narr">반복은 AI, 전략은 사람 — 새로운 일상</text>';
+
+  // CUT 8
+  h+='<rect x="350" y="1130" width="310" height="350" class="wt-panel"/>';
+  h+='<text x="365" y="1152" class="wt-cut">CUT 8</text><text x="410" y="1152" class="wt-title">다음날 AM 8:00</text>';
+  h+='<rect x="370" y="1170" width="270" height="130" rx="10" fill="#C9B458" opacity="0.06" stroke="#C9B458" stroke-width="0.5"/>';
+  h+='<text x="505" y="1200" class="wt-em-lg" text-anchor="middle">🤖</text>';
+  h+='<text x="505" y="1230" text-anchor="middle" style="font-size:11px;fill:#C9B458;font-weight:500">Good morning!</text>';
+  h+='<text x="505" y="1250" text-anchor="middle" style="font-size:10px;fill:#a09bb2">오늘의 뉴스 52건 · 이슈 0건</text>';
+  h+='<text x="505" y="1268" text-anchor="middle" style="font-size:10px;fill:#a09bb2">경쟁사 동향 · 미디어 리포트 준비 완료</text>';
+  h+='<rect x="375" y="1310" width="250" height="70" class="wt-bubble"/>';
+  h+='<text x="500" y="1328" class="wt-speech" text-anchor="middle">누구도 따라올 수 없는 PR 업무,</text>';
+  h+='<text x="500" y="1346" class="wt-bold" text-anchor="middle">F&F 홍보팀만 할 수 있지 💪</text>';
+  h+='<text x="500" y="1364" class="wt-speech" text-anchor="middle">새로운 업무 영역을 만들어가자!</text>';
+  h+='<text x="365" y="1440" class="wt-tag" style="font-size:12px">F&F 커뮤니케이션팀</text>';
+  h+='<text x="365" y="1458" class="wt-narr">AI는 도구, 사람은 전략 — AX의 완성</text>';
+  h+='<text x="340" y="1505" text-anchor="middle" style="font-size:13px;fill:#C9B458;font-weight:500">— F&F Comms AX Webtoon · 2026 —</text>';
+  h+='</svg></div>';
+
+  } // end vision tab
+
+  if(activeTab==='tasks'){
+
+  // Metrics (과제 탭에도 요약)
+  h+='<div class="metrics">';
+  mets.forEach(m=>{h+='<div class="mc"><div class="mc-bar" style="background:'+m.c+'"></div><div class="mc-label">'+m.l+'</div><div class="mc-val" style="color:'+m.c+'">'+m.v+'</div><div class="mc-sub">'+m.sub+'</div><div class="mc-prog"><div class="mc-prog-fill" style="background:'+m.c+';width:'+(total?(m.v/total)*100:0)+'%"></div></div></div>'});
+  h+='</div>';
+
+  // Tasks - 업무영역 x Phase 매트릭스
+  h+='<div style="margin-bottom:28px"><div class="sec-title"><span class="sec-bar" style="background:var(--blue)"></span>AX 과제 현황';
+  if(editMode) h+='<span style="font-size:11px;font-weight:500;color:var(--neon);margin-left:8px">드래그하여 이동 · 과제 추가/삭제 가능</span>';
+  h+='</div>';
+
+  h+='<div style="background:var(--s);border-radius:16px;border:1px solid var(--bd);overflow:hidden">';
+  h+='<div style="display:grid;grid-template-columns:180px 1fr 1fr 1fr">';
+  h+='<div style="padding:14px 12px;font-size:15px;font-weight:700;color:var(--ts);background:var(--s2);border-bottom:1px solid var(--bd)">업무 영역</div>';
+  PH.forEach(function(ph){h+='<div style="padding:14px 12px;text-align:center;font-size:16px;font-weight:700;color:'+ph.c+';background:'+ph.bg+';border-bottom:1px solid var(--bd);border-left:1px solid var(--bd)"><div>'+ph.label+'</div><div style="font-size:11px;margin-top:2px;opacity:.8">'+ph.sub+'</div></div>'});
+
+  CATS.forEach(function(cat){
+    var catTasks=tasks.filter(function(t){return t.cat===cat.key});
+    h+='<div style="padding:12px;background:var(--s2);border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:2px">';
+    h+='<div style="display:flex;align-items:center;gap:6px"><span style="font-size:16px">'+cat.icon+'</span><span style="font-size:13px;font-weight:600;color:var(--t)">'+cat.key+'</span><span style="font-size:11px;color:var(--td);margin-left:auto">'+catTasks.length+'개</span></div>';
+    h+='<div style="font-size:10px;color:var(--td)">'+cat.sub+'</div></div>';
+
+    PH.forEach(function(ph){
+      var cellTasks=tasks.filter(function(t){return t.cat===cat.key&&t.p===ph.id});
+      var catIdx=CATS.indexOf(cat);
+      var phIdx=PH.indexOf(ph);
+      h+='<div data-cat="'+catIdx+'" data-ph="'+phIdx+'" style="padding:8px;border-bottom:1px solid var(--bd);border-left:1px solid var(--bd);min-height:60px;transition:background .2s"';
+      if(editMode){
+        h+=' ondragover="event.preventDefault();this.style.background=\'rgba(212,245,66,0.06)\'"';
+        h+=' ondragleave="this.style.background=\'transparent\'"';
+        h+=' ondrop="event.preventDefault();this.style.background=\'transparent\';dropToCell('+catIdx+','+phIdx+')"';
+      }
+      h+='>';
+      cellTasks.forEach(function(tk){
+        var gi=tasks.indexOf(tk);
+        var si=ST_ICON[tk.s]||'';
+        var sc=ST[tk.s]?ST[tk.s].c:'#6e6a80';
+        if(editMode){
+          h+='<div class="task-card editing" draggable="true" ondragstart="onDragStart(event,'+gi+')" ondragend="onDragEnd()" style="flex-direction:column;align-items:stretch">';
+          h+='<div style="display:flex;align-items:center;gap:4px"><span style="cursor:grab;font-size:10px;color:var(--td)">⠿</span><span style="font-size:12px">'+si+'</span><input class="edit-input" value="'+esc(tk.t)+'" onchange="updTask('+gi+',\'t\',this.value)" style="font-weight:500;flex:1;font-size:11px"><button class="del-btn" style="width:20px;height:20px;font-size:10px" onclick="delTask('+gi+')">✕</button></div>';
+          h+='<div style="display:flex;gap:3px;margin-top:3px;padding-left:16px">';
+          h+='<select class="edit-select" style="flex:1;font-size:10px" onchange="updTask('+gi+',\'w\',this.value)">';
+          MEMBERS.forEach(function(m){h+='<option value="'+m+'"'+(tk.w===m?' selected':'')+'>'+m+'</option>'});
+          if(MEMBERS.indexOf(tk.w)===-1) h+='<option value="'+esc(tk.w)+'" selected>'+esc(tk.w)+'</option>';
+          h+='</select>';
+          h+='<select class="edit-select" style="width:70px;font-size:10px" onchange="updTask('+gi+',\'s\',this.value)">';
+          Object.keys(ST).forEach(function(k){h+='<option value="'+k+'"'+(tk.s===k?' selected':'')+'>'+ST[k].l+'</option>'});
+          h+='</select>';
+          h+='<select class="edit-select" style="width:80px;font-size:10px" onchange="updTask('+gi+',\'cat\',this.value)">';
+          CATS.forEach(function(c){h+='<option value="'+esc(c.key)+'"'+(tk.cat===c.key?' selected':'')+'>'+c.icon+' '+c.key+'</option>'});
+          h+='</select></div></div>';
+        } else {
+          h+='<div style="padding:6px 8px;border-radius:8px;margin-bottom:4px;font-size:12px;border:1px solid rgba(255,255,255,0.04);background:rgba(255,255,255,0.02)">';
+          h+='<div style="display:flex;align-items:center;gap:5px"><span style="font-size:11px">'+si+'</span><span style="font-weight:500;color:'+sc+'">'+esc(tk.t)+'</span></div>';
+          h+='<div style="font-size:12px;color:var(--td);margin-top:3px;padding-left:20px">👤 '+esc(tk.w)+'</div></div>';
+        }
+      });
+      if(!cellTasks.length&&!editMode) h+='<div style="font-size:11px;color:var(--bd);text-align:center;padding:12px">—</div>';
+      if(editMode) h+='<button class="add-btn" style="color:'+ph.c+';border-color:'+ph.c+'33;font-size:10px;padding:6px;margin-top:2px" onclick="addTaskCat('+phIdx+','+catIdx+')">＋</button>';
+      h+='</div>';
+    });
+  });
+  h+='</div></div>';
+
+  } // end tasks tab
+
+  // Footer
+  h+='<div class="footer"><span>F&F 커뮤니케이션팀 · AX Transformation Dashboard</span><span>Powered by Claude AI</span></div>';
+
+  app.innerHTML=h;
+  if(activeTab==='overview') renderCharts(done,prog,plan);
+}
+
+function renderCharts(done,prog,plan){
+  if(charts.bar) charts.bar.destroy();
+  if(charts.pie) charts.pie.destroy();
+
+  const barCtx=document.getElementById('barChart');
+  if(barCtx){
+    charts.bar=new Chart(barCtx,{type:'bar',data:{labels:['콘텐츠','이슈관리','PR/MPR','KPI','ESG'],datasets:[{label:'완료',data:[1,2,2,0,0],backgroundColor:'#3EB890'},{label:'진행 중',data:[3,2,3,3,0],backgroundColor:'#7B93D4'},{label:'예정',data:[1,1,2,1,2],backgroundColor:'#C9B458'}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,scales:{x:{display:false,stacked:true},y:{stacked:true,ticks:{color:'#6e6a80',font:{size:11}},grid:{display:false},border:{display:false}}},plugins:{legend:{display:false},tooltip:{backgroundColor:'#221f2a',borderColor:'rgba(255,255,255,0.12)',borderWidth:1,titleColor:'#F0EEF6',bodyColor:'#a09bb2',cornerRadius:10}}}});
+  }
+  const pieCtx=document.getElementById('pieChart');
+  if(pieCtx){
+    charts.pie=new Chart(pieCtx,{type:'doughnut',data:{labels:['완료','진행 중','개발 예정'],datasets:[{data:[done,prog,plan],backgroundColor:['#3EB890','#7B93D4','#C9B458'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#221f2a',borderColor:'rgba(255,255,255,0.12)',borderWidth:1,titleColor:'#F0EEF6',bodyColor:'#a09bb2',cornerRadius:10}}}});
+  }
+}
+
+function toggleEdit(){editMode=!editMode;render();if(!editMode)autoSave();toast(editMode?'편집 모드 ON':'편집 모드 OFF')}
+function switchTab(tab){activeTab=tab;render()}
+function updTask(i,f,v){tasks[i][f]=v;render();autoSave()}
+function delTask(i){if(confirm('"'+tasks[i].t+'" 삭제?')){tasks.splice(i,1);render();autoSave();toast('삭제')}}
+function addTask(pid){const ph=PH.find(p=>p.id===pid);tasks.push({t:'새 과제',w:MEMBERS[0],s:ph.st,p:pid,cat:CATS[0].key});render();autoSave();toast('추가')}
+function addTaskCat(phIdx,catIdx){var ph=PH[phIdx];var cat=CATS[catIdx];tasks.push({t:'새 과제',w:MEMBERS[0],s:ph.st,p:ph.id,cat:cat.key});render();autoSave();toast('추가')}
+
+// Drag & Drop
+function onDragStart(e,idx){dragIdx=idx;e.dataTransfer.effectAllowed='move'}
+function onDragEnd(){dragIdx=null}
+function dropToCell(catIdx,phIdx){if(dragIdx===null)return;var ph=PH[phIdx];var cat=CATS[catIdx];tasks[dragIdx].p=ph.id;tasks[dragIdx].s=ph.st;tasks[dragIdx].cat=cat.key;dragIdx=null;render();autoSave();toast('이동 완료')}
+
+// Cloud Save/Load
+function collectState(){return{tasks,savedAt:new Date().toISOString()}}
+function applyState(state){
+  if(state&&state.tasks&&state.tasks.length>0){
+    // cat 필드가 없는 구버전 데이터면 무시
+    var hasCat=state.tasks.some(function(t){return t.cat});
+    if(!hasCat) return false;
+    tasks=state.tasks;
+    return true;
+  }
+  return false;
+}
+function saveToCache(state){try{localStorage.setItem(SKEY,JSON.stringify(state))}catch(e){}}
+function loadFromCache(){try{const r=localStorage.getItem(SKEY);return r?JSON.parse(r):null}catch(e){return null}}
+
+let _saveTimer=null;
+function autoSave(){if(_saveTimer)clearTimeout(_saveTimer);_saveTimer=setTimeout(()=>{const state=collectState();saveToCache(state);saveToCloud(state)},1500)}
+
+async function saveToCloud(state){
+  try{
+    const iframe=document.createElement('iframe');iframe.name='sf_'+Date.now();iframe.style.display='none';document.body.appendChild(iframe);
+    const form=document.createElement('form');form.method='POST';form.action=API_URL;form.target=iframe.name;form.style.display='none';
+    const a=document.createElement('input');a.type='hidden';a.name='action';a.value='saveAll';form.appendChild(a);
+    const d=document.createElement('input');d.type='hidden';d.name='data';d.value=JSON.stringify(state);form.appendChild(d);
+    document.body.appendChild(form);form.submit();
+    setTimeout(()=>{iframe.remove();form.remove()},5000);
+  }catch(e){console.error('저장 오류:',e)}
+}
+
+async function loadFromCloud(){
+  for(let i=0;i<3;i++){
+    try{
+      const r=await fetch(API_URL+'?action=loadAll');
+      const text=await r.text();
+      if(text.includes('<!DOCTYPE'))throw new Error('redirect');
+      const d=JSON.parse(text);
+      if(d.success&&d.state)return d.state;
+      return null;
+    }catch(e){if(i<2)await new Promise(r=>setTimeout(r,1500))}
+  }
+  return null;
+}
+
+const DEFAULT_TASKS=JSON.parse(JSON.stringify(tasks));
+
+async function init(){
+  try{
+    const cached=loadFromCache();
+    if(cached && cached.tasks && cached.tasks.length > 0) applyState(cached);
+  }catch(e){}
+  if(tasks.length===0) tasks=JSON.parse(JSON.stringify(DEFAULT_TASKS));
+  render();
+  try{
+    const cloud=await loadFromCloud();
+    if(cloud && cloud.tasks && cloud.tasks.length > 0){applyState(cloud);saveToCache(cloud);render()}
+  }catch(e){}
+  if(tasks.length===0){tasks=JSON.parse(JSON.stringify(DEFAULT_TASKS));render()}
+}
+init();
+</script>
+</body>
+</html>
